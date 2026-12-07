@@ -309,6 +309,7 @@ fun SettingsPage(
     var thr by remember { mutableStateOf(prefs.getFloat("thr", 0.6f)) }
     var tol by remember { mutableStateOf(prefs.getFloat("tol", 2.5f)) }
     var lock by remember { mutableStateOf(prefs.getBoolean("lock", false)) }
+    var target by remember { mutableStateOf(prefs.getString("target", "video")!!) }
     var recN by remember { mutableStateOf(prefs.getInt("rec_n", 2).toFloat()) }
     var enrolled by remember { mutableStateOf(Voice.enrolled(prefs)) }
     val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (e: Exception) { "" } }
@@ -396,6 +397,15 @@ fun SettingsPage(
                     thr = it; prefs.edit().putFloat("thr", it).apply()
                 }
             }
+        }
+
+        Section(t("target")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Chip(t("t_video"), target == "video") { target = "video"; prefs.edit().putString("target", "video").apply() }
+                Chip(t("t_music"), target == "music") { target = "music"; prefs.edit().putString("target", "music").apply() }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(t("target_h"), color = DIM, fontSize = 12.sp)
         }
 
         Section(t("scrolling")) {
