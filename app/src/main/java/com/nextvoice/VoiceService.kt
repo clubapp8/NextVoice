@@ -57,15 +57,17 @@ class VoiceService : Service() {
             stopSelf()
             return
         }
-        val matcher = Matcher(mapOf(1 to tn, -1 to tp), p.getFloat("tol", 2.5f))
+        val matcher = Matcher(mapOf(1 to tn, -1 to tp), p.getFloat("tol", 3.5f))
         val r = Recorder({ u ->
-            when (val m = matcher.match(u)) {
+            val m = matcher.match(u)
+            State.info.value = matcher.info
+            when (m) {
                 1, -1 -> if (coolOk(p)) {
                     swipeOnMain(m > 0)
                     State.last.value = if (m > 0) "next" else "prev"
                 }
                 2 -> State.last.value = "lowconf"
-                else -> {}
+                else -> State.last.value = "nomatch"
             }
         }, { err -> State.last.value = "err:$err" }, { State.last.value = "ready" })
         rec = r

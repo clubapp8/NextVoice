@@ -232,6 +232,7 @@ fun Home(t: (String) -> String, acc: Boolean, dl: Int, setDl: (Int) -> Unit, go:
     val wordsOk = remember(mode, lang, dl) { if (mode == "custom") Tpl.has(ctx) else Models.ready(ctx, lang) }
     val running by State.running.collectAsState()
     val last by State.last.collectAsState()
+    val info by State.info.collectAsState()
 
     fun toggle() {
         if (running) { ctx.stopService(Intent(ctx, VoiceService::class.java)); return }
@@ -245,7 +246,7 @@ fun Home(t: (String) -> String, acc: Boolean, dl: Int, setDl: (Int) -> Unit, go:
 
     val msg = when {
         last.startsWith("err:") -> t("error") + ": " + last.drop(4)
-        running && last.isNotEmpty() -> t("m_$last")
+        running && last.isNotEmpty() -> t("m_$last") + (if (info.isNotEmpty() && (last == "lowconf" || last == "nomatch" || last == "next" || last == "prev")) "  ·  $info" else "")
         else -> ""
     }
     val needAcc = !acc
@@ -307,9 +308,10 @@ fun SettingsPage(
     var cool by remember { mutableStateOf(prefs.getFloat("cool", 0.9f)) }
     var swipe by remember { mutableStateOf(prefs.getFloat("swipe", 0.5f)) }
     var thr by remember { mutableStateOf(prefs.getFloat("thr", 0.6f)) }
-    var tol by remember { mutableStateOf(prefs.getFloat("tol", 2.5f)) }
+    var tol by remember { mutableStateOf(prefs.getFloat("tol", 3.5f)) }
     var lock by remember { mutableStateOf(prefs.getBoolean("lock", false)) }
     var target by remember { mutableStateOf(prefs.getString("target", "video")!!) }
+    var sure by remember { mutableStateOf(false) }
     var recN by remember { mutableStateOf(prefs.getInt("rec_n", 2).toFloat()) }
     var enrolled by remember { mutableStateOf(Voice.enrolled(prefs)) }
     val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (e: Exception) { "" } }
@@ -349,7 +351,7 @@ fun SettingsPage(
                 SliderRow(t("rec_count"), t("rec_count_h"), recN, 1f..4f, "${recN.toInt()}") {
                     recN = Math.round(it).toFloat(); prefs.edit().putInt("rec_n", recN.toInt()).apply()
                 }
-                SliderRow(t("tolerance"), t("tolerance_h"), tol, 1f..4f, "%.1f".format(tol)) {
+                SliderRow(t("tolerance"), t("tolerance_h"), tol, 1f..6f, "%.1f".format(tol)) {
                     tol = it; prefs.edit().putFloat("tol", it).apply()
                 }
             }
@@ -431,6 +433,20 @@ fun SettingsPage(
             }) { Text(t("add_home"), color = TEXT) }
             Spacer(Modifier.height(10.dp))
             Text(t("qs_tip"), color = DIM, fontSize = 13.sp)
+        }
+
+        Section(t("reset_all")) {
+            Text(t("reset_all_h"), color = DIM, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = {
+                if (!sure) { sure = true; return@OutlinedButton }
+                prefs.edit().remove("mode").remove("lang").remove("conf").remove("cool").remove("swipe")
+                    .remove("thr").remove("tol").remove("rec_n").remove("target").apply()
+                stop()
+                mode = "custom"; lang = "fa"; conf = 0.8f; cool = 0.9f; swipe = 0.5f
+                thr = 0.6f; tol = 3.5f; recN = 2f; target = "video"; sure = false
+                toast(ctx, t("reset_done"))
+            }) { Text(t(if (sure) "reset_sure" else "reset_all"), color = if (sure) WARN else TEXT) }
         }
 
         Section(t("about")) {

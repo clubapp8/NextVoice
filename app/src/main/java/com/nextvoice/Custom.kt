@@ -179,7 +179,7 @@ class Segmenter(private val onUtt: (Array<FloatArray>) -> Unit) {
         pre.addLast(cep)
         if (pre.size > 13) pre.removeFirst()
         if (!inSpeech) {
-            val loud = db > noise + 10f && db > 38f
+            val loud = db > noise + 8f && db > 35f
             if (loud) trig++ else { trig = 0; noise = 0.97f * noise + 0.03f * db }
             if (trig >= 3) { inSpeech = true; utt.clear(); utt.addAll(pre); sil = 0 }
         } else {
@@ -244,6 +244,8 @@ class Recorder(
 /** Compares an utterance with the recorded templates of each command. */
 class Matcher(private val t: Map<Int, List<Array<FloatArray>>>, tol: Float) {
     private val thr = HashMap<Int, Float>()
+    /** How far the last utterance was from the closest word, relative to the limit (1.0 = right at the limit). */
+    @Volatile var info = ""
 
     init {
         for ((c, l) in t) {
@@ -253,7 +255,7 @@ class Matcher(private val t: Map<Int, List<Array<FloatArray>>>, tol: Float) {
             var v = 0f
             for (x in loo) v += (x - m) * (x - m)
             val sd = sqrt(v / loo.size)
-            thr[c] = m + tol * maxOf(sd, 0.15f * m)
+            thr[c] = m + tol * maxOf(sd, 0.25f * m)
         }
     }
 
@@ -268,8 +270,9 @@ class Matcher(private val t: Map<Int, List<Array<FloatArray>>>, tol: Float) {
         var other = Float.MAX_VALUE
         for ((c, s) in sc) if (c != best && s < other) other = s
         val th = thr[best] ?: return 0
+        info = "%.2f".format(bs / th)
         return when {
-            bs <= th && other >= bs * 1.1f -> best
+            bs <= th && other >= bs * 1.02f -> best
             bs <= th * 1.6f -> 2
             else -> 0
         }

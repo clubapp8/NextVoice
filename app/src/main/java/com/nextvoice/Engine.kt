@@ -19,6 +19,8 @@ object State {
     val running = MutableStateFlow(false)
     /** a message key: loading, ready, next, prev, rejected, lowconf, or "err:<text>" */
     val last = MutableStateFlow("")
+    /** small extra detail shown next to the message (e.g. a match score) */
+    val info = MutableStateFlow("")
 }
 
 class Hit(val cmd: Int, val spk: FloatArray?, val conf: Float, val dur: Float)
