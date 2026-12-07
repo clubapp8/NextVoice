@@ -6,7 +6,7 @@
 
 [English](#english) · [فارسی](#فارسی)
 
-![version](https://img.shields.io/badge/version-0.8-6C4DFF) ![android](https://img.shields.io/badge/Android-8.0%2B-2D9CFF)
+![version](https://img.shields.io/badge/version-1.0-6C4DFF) ![android](https://img.shields.io/badge/Android-8.0%2B-2D9CFF)
 
 </div>
 
@@ -20,10 +20,13 @@ Next Voice is a small Android app that listens for a voice command and swipes th
 
 - Hands-free next / previous in any app (Instagram Reels, YouTube Shorts, TikTok, X, …)
 - Fully offline recognition after a one-time model download (Vosk)
-- Persian and English commands
+- **Your own words**: record any word (any language) for next / previous - no download needed
+- Or use built-in Persian / English words
 - **Only my voice** – enroll your voice so other people (or the video itself) can't trigger it
 - Adjustable voice-match sensitivity
-- Modern dark UI
+- Minimal dark UI, English or Persian
+- Settings for confidence, cooldown, swipe length and voice-match strictness
+- Quick Settings tile and home-screen shortcut to start / stop listening
 
 ### Install
 
@@ -38,8 +41,8 @@ Download an APK from the [Releases](../../releases) page or from the *Actions �
 ### How to use
 
 1. Open the app and enable **Accessibility** (needed to perform the swipe).
-2. Choose a language and download the voice model (~60 MB, once).
-3. *(Optional)* Tap **Enroll my voice** and say the two commands 6 times in a quiet place.
+2. Record your words: one word for *next* and a different one for *previous*, 6 times each. (Or switch to built-in words in Settings.)
+3. *(Optional)* Tap **Set up** under *My voice*: say "next" 5 times, then "previous" 5 times, in a quiet place.
 4. Tap the big round button, open Instagram, and say **"next"**.
 
 Keep the screen on, and exclude the app from battery optimization so Android doesn't stop it.
@@ -80,10 +83,13 @@ Next Voice یه برنامه‌ی اندرویدیه که به دستور صوت
 
 - بعدی و قبلی بدون دست، توی هر برنامه‌ای (ریلز اینستا، شورتس یوتیوب، تیک‌تاک، X و …)
 - تشخیص کاملاً آفلاین بعد از یک بار دانلود مدل (Vosk)
-- دستورهای فارسی و انگلیسی
+- **کلمه‌های خودت**: برای بعدی و قبلی هر کلمه و هر زبانی رو ضبط کن، بدون دانلود
+- یا کلمه‌های پیش‌فرض فارسی و انگلیسی
 - **فقط صدای من**: صدات رو ثبت کن تا صدای بقیه یا خود ویدیو چیزی رو عوض نکنه
 - حساسیت قابل تنظیم برای تطبیق صدا
-- رابط مدرن و تیره
+- رابط مینیمال و تیره، انگلیسی یا فارسی
+- تنظیمات اطمینان، فاصله بین دستورها، طول کشیدن و سخت‌گیری تطبیق صدا
+- کاشی تنظیمات سریع و میانبر صفحه اصلی برای شروع و توقف
 
 ### نصب
 
@@ -98,8 +104,8 @@ Next Voice یه برنامه‌ی اندرویدیه که به دستور صوت
 ### طرز استفاده
 
 ۱. برنامه رو باز کن و **Accessibility** رو فعال کن (برای کشیدن صفحه لازمه).
-۲. زبان رو انتخاب کن و مدل صدا رو دانلود کن (حدود ۶۰ مگابایت، فقط یک بار).
-۳. *(اختیاری)* «ثبت صدای من» رو بزن و توی یه جای ساکت ۶ بار دستورها رو بگو.
+۲. کلمه‌هات رو ضبط کن: یه کلمه برای بعدی و یه کلمه‌ی متفاوت برای قبلی، هر کدوم ۶ بار. (یا توی تنظیمات کلمه‌های پیش‌فرض رو انتخاب کن.)
+۳. *(اختیاری)* زیر «صدای من» دکمه‌ی «ثبت» رو بزن: توی یه جای ساکت ۵ بار «بعدی» و بعد ۵ بار «قبلی» بگو.
 ۴. دکمه‌ی گرد بزرگ رو بزن، برو اینستا و بگو **«بعدی»**.
 
 صفحه باید روشن بمونه و برنامه رو از بهینه‌سازی باتری مستثنی کن تا اندروید نبندتش.

@@ -2,6 +2,7 @@ package com.nextvoice
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 import org.vosk.Model
 import org.vosk.Recognizer
@@ -10,25 +11,27 @@ import org.vosk.android.RecognitionListener
 import org.vosk.android.SpeechService
 import java.io.File
 import java.io.FilterInputStream
-import java.io.InputStream
 import java.net.URL
 import java.util.zip.ZipInputStream
 import kotlin.math.sqrt
 
 object State {
-    val running = kotlinx.coroutines.flow.MutableStateFlow(false)
-    val last = kotlinx.coroutines.flow.MutableStateFlow("")
+    val running = MutableStateFlow(false)
+    /** a message key: loading, ready, next, prev, rejected, lowconf, or "err:<text>" */
+    val last = MutableStateFlow("")
 }
+
+class Hit(val cmd: Int, val spk: FloatArray?, val conf: Float, val dur: Float)
 
 object Cmd {
     /** 1 = next, -1 = previous, 0 = nothing */
-    fun parse(t: String, lang: String): Int = if (lang == "fa") when {
-        t.contains("قبلی") -> -1
-        t.contains("بعدی") -> 1
+    fun of(w: String, lang: String): Int = if (lang == "fa") when (w) {
+        "بعدی" -> 1
+        "قبلی" -> -1
         else -> 0
-    } else when {
-        t.contains("previous") || t.contains("back") -> -1
-        t.contains("next") -> 1
+    } else when (w) {
+        "next" -> 1
+        "previous", "back" -> -1
         else -> 0
     }
 }
@@ -39,14 +42,18 @@ object Voice {
         for (i in 0 until minOf(a.size, b.size)) { d += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i] }
         return 1f - d / (sqrt(na) * sqrt(nb) + 1e-9f)
     }
-    fun load(p: SharedPreferences): FloatArray? =
-        p.getString("voice", null)?.split(",")?.map { it.toFloat() }?.toFloatArray()
-    fun save(p: SharedPreferences, v: FloatArray) =
-        p.edit().putString("voice", v.joinToString(",")).apply()
-    fun average(l: List<FloatArray>): FloatArray {
-        val o = FloatArray(l[0].size)
-        l.forEach { v -> for (i in o.indices) o[i] += v[i] / l.size }
-        return o
+    fun samples(p: SharedPreferences, key: String): List<FloatArray> =
+        p.getString(key, null)?.split(";")?.filter { it.isNotBlank() }
+            ?.map { s -> s.split(",").map { it.toFloat() }.toFloatArray() } ?: emptyList()
+    fun saveSamples(p: SharedPreferences, key: String, l: List<FloatArray>) =
+        p.edit().putString(key, l.joinToString(";") { v -> v.joinToString(",") }).apply()
+    fun enrolled(p: SharedPreferences) = samples(p, "vn").isNotEmpty() && samples(p, "vp").isNotEmpty()
+    fun clear(p: SharedPreferences) =
+        p.edit().remove("vn").remove("vp").remove("voice").putBoolean("lock", false).apply()
+    /** mean distance to the 3 closest enrolled samples (lower = more similar) */
+    fun score(v: FloatArray, l: List<FloatArray>): Float {
+        val d = l.map { dist(v, it) }.sorted()
+        return d.take(minOf(3, d.size)).average().toFloat()
     }
 }
 
@@ -93,7 +100,7 @@ class Engine(private val c: Context, private val lang: String) {
     private var svc: SpeechService? = null
     @Volatile private var stopped = false
 
-    fun start(cb: (String, FloatArray?) -> Unit, err: (String) -> Unit) {
+    fun start(cb: (Hit) -> Unit, err: (String) -> Unit, onReady: () -> Unit = {}) {
         Thread {
             try {
                 val m = Model(Models.dir(c, Models.name(lang)).path)
@@ -102,22 +109,34 @@ class Engine(private val c: Context, private val lang: String) {
                             else "[\"next\",\"previous\",\"back\",\"[unk]\"]"
                 val r = Recognizer(m, 16000f, words)
                 r.setSpeakerModel(s)
+                r.setWords(true)
                 val ss = SpeechService(r, 16000f)
                 model = m; spk = s; svc = ss
                 if (stopped) { stop(); return@Thread }
                 ss.startListening(object : RecognitionListener {
                     override fun onResult(h: String) {
                         val j = JSONObject(h)
-                        val t = j.optString("text")
-                        if (t.isBlank()) return
+                        val arr = j.optJSONArray("result") ?: return
+                        val ws = ArrayList<JSONObject>()
+                        for (i in 0 until arr.length()) {
+                            val o = arr.getJSONObject(i)
+                            if (o.optString("word") != "[unk]") ws.add(o)
+                        }
+                        if (ws.size != 1) return          // exactly one command word, nothing else
+                        val o = ws[0]
+                        val cmd = Cmd.of(o.optString("word"), lang)
+                        if (cmd == 0) return
                         val a = j.optJSONArray("spk")
-                        cb(t, a?.let { x -> FloatArray(x.length()) { i -> x.getDouble(i).toFloat() } })
+                        val v = a?.let { x -> FloatArray(x.length()) { i -> x.getDouble(i).toFloat() } }
+                        cb(Hit(cmd, v, o.optDouble("conf", 1.0).toFloat(),
+                            (o.optDouble("end", 0.0) - o.optDouble("start", 0.0)).toFloat()))
                     }
                     override fun onPartialResult(h: String?) {}
                     override fun onFinalResult(h: String?) {}
                     override fun onError(e: Exception?) { err(e?.message ?: "error") }
                     override fun onTimeout() {}
                 })
+                onReady()
             } catch (e: Throwable) { err(e.message ?: "error") }
         }.start()
     }

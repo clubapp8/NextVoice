@@ -1,3 +1,8 @@
 <resources>
-    <string name="acc_desc">برای انجام اسکرول (کشیدن صفحه) وقتی می‌گویید «بعدی»</string>
+    <string name="acc_desc">Performs the swipe when you say “next” or “previous”.</string>
+    <string name="tile_label">🎙 Next Voice</string>
+    <string name="tile_on">Listening</string>
+    <string name="tile_off">Off</string>
+    <string name="sc_short">🎙 Listen</string>
+    <string name="sc_long">🎙 Start / stop listening</string>
 </resources>
