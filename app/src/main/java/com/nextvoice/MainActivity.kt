@@ -37,6 +37,7 @@ private val CARD = Color(0xFF1A1A2E)
 private val GRAD = Brush.linearGradient(listOf(Color(0xFF6C4DFF), Color(0xFF2D9CFF)))
 private val DIM = Color(0xFF9A9AB5)
 private const val NEED = 6
+private const val GITHUB = "https://github.com/clubapp8/NextVoice"
 
 class MainActivity : ComponentActivity() {
     private val accOn = mutableStateOf(false)
@@ -197,6 +198,11 @@ fun Screen(acc: Boolean) {
             Slider(value = thr, valueRange = 0.3f..0.9f,
                 onValueChange = { thr = it; prefs.edit().putFloat("thr", it).apply() })
         }
+        val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (e: Exception) { "" } }
+        OutlinedButton(onClick = {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GITHUB)))
+        }) { Text("GitHub ↗") }
+        Text("Next Voice v$ver", color = DIM, fontSize = 13.sp)
         Spacer(Modifier.height(24.dp))
     }
 }
